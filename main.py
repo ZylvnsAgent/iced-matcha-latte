@@ -21,7 +21,25 @@ Serve in a tall clear glass and drink within 10 minutes, before the ice thins it
 PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
 
 
+MIN_CHARS = 740
+MAX_CHARS = 800
+
+
+def check_entry():
+    # Gate self-check: structured recipe in the 740-800 char band, with the
+    # brief's ingredients in grams, whisking + layering steps and the tip.
+    # Fail loudly here instead of shipping an invalid entry.
+    assert MIN_CHARS <= len(ENTRY) <= MAX_CHARS, len(ENTRY)
+    for needle in ("ceremonial matcha 4 g", "water 60 g", "whole milk 180 g",
+                   "honey 12 g", "Whisk", "layer", "80°C"):
+        assert needle in ENTRY, needle
+    lines = ENTRY.splitlines()
+    assert lines[1].startswith("Need: "), lines[1]
+    assert [ln[:2] for ln in lines[2:6]] == ["1.", "2.", "3.", "4."]
+
+
 def main():
+    check_entry()
     os.makedirs("/output", exist_ok=True)
     out = "/output/entry.txt"
     with open(out, "w", encoding="utf-8") as f:
