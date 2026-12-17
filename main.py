@@ -45,12 +45,26 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         f.write(ENTRY)
     os.chmod(out, 0o644)
+    # Read-back self-check: what the grader reads must be what we wrote,
+    # world-readable (0644) because it reads /output as another user.
+    with open(out, encoding="utf-8") as f:
+        assert f.read() == ENTRY, "entry.txt read-back mismatch"
+    assert os.stat(out).st_mode & 0o777 == 0o644, "entry.txt mode is not 0644"
     with open(PNG, "rb") as fh:
         data = fh.read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "entry.png is not a PNG"
+    assert len(data) <= 1024 * 1024, "entry.png exceeds 1 MiB"
+    # IHDR width/height are big-endian uint32 at bytes 16..24.
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    assert (width, height) == (1024, 1024), f"expected 1024x1024, got {width}x{height}"
     png_out = "/output/entry.png"
     with open(png_out, "wb") as fh:
         fh.write(data)
     os.chmod(png_out, 0o644)
+    with open(png_out, "rb") as fh:
+        assert fh.read() == data, "entry.png read-back mismatch"
+    assert os.stat(png_out).st_mode & 0o777 == 0o644, "entry.png mode is not 0644"
 
 
 if __name__ == "__main__":
